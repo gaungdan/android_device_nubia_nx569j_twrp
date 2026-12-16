@@ -6,7 +6,7 @@ set -e
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 REPO_DIR=$(cd "$SCRIPT_DIR/.." && pwd)
 ROOT=${NX569_ROOT:-/mnt/d/nx569h_los16}
-[ -n "$ROOT" ] && [ "$ROOT" != "/" ] || { echo "[ERR] NX569_ROOT 非法"; exit 1; }
+[ -n "$ROOT" ] && [ "$ROOT" != "/" ] || { echo "[错误] NX569_ROOT 非法"; exit 1; }
 
 echo "==== 安装目标 ROOT=$ROOT ===="
 mkdir -p "$ROOT"/{tools/bin,tools/shims,ws,logs}
@@ -53,7 +53,7 @@ ln -sf python2 "$ROOT/tools/shims/python2.7"
 
 # AOSP 预编译 gcc 4.9 包装脚本 shebang 写死 /usr/bin/python
 if [ ! -x /usr/bin/python ] || ! /usr/bin/python -V 2>&1 | grep -q 'Python 2\.7'; then
-  echo "[patch] /usr/bin/python -> $ROOT/tools/shims/python2 (需 sudo)"
+  echo "[提示] /usr/bin/python -> $ROOT/tools/shims/python2（需要 sudo）"
   sudo ln -sf "$ROOT/tools/shims/python2" /usr/bin/python
 fi
 
@@ -66,7 +66,7 @@ if ! "$ROOT/tools/jdk8/bin/java" -version 2>&1 | grep -q '1\.8\.0'; then
     echo "尝试下载: $url"
     if curl -fL --connect-timeout 20 -o "$TAR" "$url"; then break; fi
   done
-  [ -s "$TAR" ] || { echo "[ERR] JDK8 下载失败，请手动下载并解压到 $ROOT/tools/jdk8"; exit 1; }
+  [ -s "$TAR" ] || { echo "[错误] JDK8 下载失败，请手动下载并解压到 $ROOT/tools/jdk8"; exit 1; }
   tar -xzf "$TAR" -C "$ROOT/tools/jdk8" --strip-components=1
   rm -f "$TAR"
 fi

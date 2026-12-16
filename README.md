@@ -184,7 +184,7 @@ ls -lh /mnt/d/nx569h_los16/ws/twrp/out/target/product/nx569j/recovery.img
 ## 注意事项
 
 - 设备树 `device/nubia/nx569j` 与 `vendor/qcom/opensource/cryptfs_hw` 的补丁基于 LineageOS 16.0 分支；若重新 `repo sync`，请再次运行 `scripts/apply_build_fixes.sh` 恢复修改。
-- 首次编译建议先跑一次 `scripts/apply_build_fixes.sh`，确认输出全部为 `[OK]`/`[APPLY]`，再启动编译。
+- 首次编译建议先跑一次 `scripts/apply_build_fixes.sh`，确认输出为 `[已完成]`/`[应用补丁]`，再启动编译。
 - 若在带 `LD_PRELOAD` 的受限沙箱（如某些 AI IDE 终端）里运行 `dpkg-deb`/`apt-cache` 报旧 `libstdc++` 错误，可对相应命令加 `env -u LD_PRELOAD -u LD_LIBRARY_PATH`；普通 Ubuntu 终端不需要。
 - 本仓库只覆盖 TWRP recovery 编译，不包含 LineageOS 16.0 ROM 编译配置。
 - 该镜像为个人基于公开源码自编译，非 TWRP 官方发布；刷机前请自行确认已备份，风险自负。

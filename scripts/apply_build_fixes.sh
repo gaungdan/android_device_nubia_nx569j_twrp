@@ -8,21 +8,21 @@ REPO_DIR=$(cd "$(dirname "$0")/.." && pwd)
 ROOT=${NX569_ROOT:-/mnt/d/nx569h_los16}
 T=$ROOT/ws/twrp
 
-[ -d "$T/.repo" ] || { echo "[ERR] TWRP 源码树不存在: $T"; exit 1; }
+[ -d "$T/.repo" ] || { echo "[错误] TWRP 源码树不存在: $T"; exit 1; }
 
 apply_patch() {
   local repo="$1" pf="$2" name
   name=$(basename "$pf")
   if [ ! -d "$T/$repo/.git" ] && [ ! -f "$T/$repo/.git" ] && ! git -C "$T/$repo" rev-parse --git-dir >/dev/null 2>&1; then
-    echo "[SKIP] $name (仓库不存在: $repo)"; return
+    echo "[跳过] $name（仓库不存在: $repo）"; return
   fi
   if git -C "$T/$repo" apply --reverse --check "$pf" >/dev/null 2>&1; then
-    echo "[OK]   $name (已应用)"
+    echo "[已完成] $name（补丁已应用）"
   elif git -C "$T/$repo" apply --check "$pf" >/dev/null 2>&1; then
     git -C "$T/$repo" apply --whitespace=nowarn "$pf"
-    echo "[APPLY] $name"
+    echo "[应用补丁] $name"
   else
-    echo "[WARN] $name 无法直接应用（可能已部分修改），请人工检查: git -C $T/$repo status"
+    echo "[警告] $name 无法直接应用（可能已部分修改），请人工检查: git -C $T/$repo status"
   fi
 }
 
@@ -40,7 +40,7 @@ apply_patch system/libhidl                 "$REPO_DIR/patches/system_libhidl.pat
 apply_patch system/tools/aidl              "$REPO_DIR/patches/system_tools_aidl.patch"
 apply_patch vendor/qcom/opensource/cryptfs_hw "$REPO_DIR/patches/vendor_qcom_opensource_cryptfs_hw.patch"
 
-echo "== 2/3 复制桩文件（frameworks/base、cryptfs_hw 头文件、空目录 hack）=="
+echo "== 2/3 复制桩文件（frameworks/base、cryptfs_hw 头文件、空目录补丁）=="
 # kati 的 FindEmulator 要求该路径存在（空目录不会被 git/清单创建）
 mkdir -p "$T/external/doclava/res/assets/templates-sdk"
 mkdir -p "$T/frameworks/base"
@@ -48,7 +48,7 @@ cp -a "$REPO_DIR/stubs/frameworks/base/." "$T/frameworks/base/"
 mkdir -p "$T/device/qcom/common"
 cp -a "$REPO_DIR/stubs/device/qcom/common/cryptfs_hw" "$T/device/qcom/common/"
 cp -a "$REPO_DIR/stubs/vendor/qcom/opensource/cryptfs_hw/kernel_headers" "$T/vendor/qcom/opensource/cryptfs_hw/"
-echo "[OK] 桩文件已复制"
+echo "[完成] 桩文件已复制"
 
 echo "== 3/3 禁用不相关 Android.bp 模块 =="
 n=0
@@ -62,7 +62,7 @@ while IFS=$'\t' read -r proj path; do
     n=$((n+1))
   fi
 done < "$REPO_DIR/patches/disabled-bp-list.txt"
-echo "[OK] 本次重命名 $n 个 Android.bp 为 .disabled（总计列表 $(wc -l < "$REPO_DIR/patches/disabled-bp-list.txt") 条）"
+echo "[完成] 本次重命名 $n 个 Android.bp 为 .disabled（总计列表 $(wc -l < "$REPO_DIR/patches/disabled-bp-list.txt") 条）"
 
 bash "$REPO_DIR/scripts/apply_twrp_patch.sh"
-echo "[DONE] 全部修复已应用，可运行 scripts/start_twrp.sh 开始编译"
+echo "[完成] 全部修复已应用，可运行 scripts/start_twrp.sh 开始编译"

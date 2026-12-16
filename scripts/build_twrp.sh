@@ -10,8 +10,8 @@ JOBS=${1:-4}
 LOG="$ROOT/logs/twrp_build_$(date +%Y%m%d_%H%M%S).log"
 mkdir -p "$ROOT/logs"
 
-[ -d "$ROOT/ws" ] || { echo "[ERR] 工作区目录不存在: $ROOT/ws"; exit 1; }
-[ -d "$T/.repo" ] || { echo "[ERR] TWRP 树不存在: $T"; exit 1; }
+[ -d "$ROOT/ws" ] || { echo "[错误] 工作区目录不存在: $ROOT/ws"; exit 1; }
+[ -d "$T/.repo" ] || { echo "[错误] TWRP 树不存在: $T"; exit 1; }
 cd "$T" || exit 1
 
 # 干净 PATH（避免 Windows 路径污染内核 Makefile）
