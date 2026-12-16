@@ -6,8 +6,8 @@ ROOT=${NX569_ROOT:-/mnt/d/nx569h_los16}
 JOBS=${1:-4}
 SESSION=los16-twrp
 
-[ -d "$ROOT/ws" ] || { echo "[错误] 工作区目录不存在: $ROOT/ws"; exit 1; }
-[ -d "$ROOT/ws/twrp/.repo" ] || { echo "[错误] TWRP 树未就绪"; exit 1; }
+[ -d "$ROOT/ws" ] || { echo "[ERR] 工作区目录不存在: $ROOT/ws"; exit 1; }
+[ -d "$ROOT/ws/twrp/.repo" ] || { echo "[ERR] TWRP 树未就绪"; exit 1; }
 
 if tmux has-session -t $SESSION 2>/dev/null; then
   echo "已有 TWRP 编译会话"; echo "查看: tmux attach -t $SESSION"; exit 0

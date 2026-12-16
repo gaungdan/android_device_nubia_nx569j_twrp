@@ -19,5 +19,5 @@ mkdir -p .repo/local_manifests
 cp -f "$REPO_DIR/manifest/nx569j.xml" .repo/local_manifests/nx569j.xml
 
 repo sync -j"$JOBS" "$@"
-echo "[完成] TWRP 源码同步完成: $T"
+echo "[DONE] TWRP 源码同步完成: $T"
 echo "下一步: NX569_ROOT=$ROOT bash $REPO_DIR/scripts/apply_build_fixes.sh"
