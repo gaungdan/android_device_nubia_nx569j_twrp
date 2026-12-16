@@ -19,6 +19,14 @@ if ! grep -q 'SELINUX_IGNORE_NEVERALLOWS' "$D/BoardConfig.mk"; then
   sed -i '/^include device\/qcom\/sepolicy\/sepolicy.mk$/a SELINUX_IGNORE_NEVERALLOWS := true' "$D/BoardConfig.mk"
   echo "[PATCH] BoardConfig.mk 已追加 SELINUX_IGNORE_NEVERALLOWS := true"
 fi
+# 启用额外语言（中文 zh_CN / 繁体 zh_TW / 日语）并默认简体中文
+for kv in "TW_EXTRA_LANGUAGES := true" "TW_DEFAULT_LANGUAGE := zh_CN"; do
+  key=${kv%% *}
+  if ! grep -q "^$key" "$D/twrp.mk"; then
+    echo "$kv" >> "$D/twrp.mk"
+    echo "[PATCH] twrp.mk 已追加 $kv"
+  fi
+done
 
 echo "[OK] 已应用 TWRP 适配文件:"
 ls -l "$D/omni_nx569j.mk" "$D/vendorsetup.sh" | awk '{print "   ", $NF}'

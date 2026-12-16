@@ -4,13 +4,14 @@ Nubia Z17 mini（NX569J / NX569H，msm8976）的 **TWRP 3.7.0_9** 可复现编�
 
 - 基础系统：TWRP minimal manifest `twrp-9.0`（android-9.0.0_r47，真 Android 9 / Pie 内核）
 - 设备树：LineageOS 16.0 的 `device/nubia/nx569j` + `kernel/nubia/msm8976` + `vendor/nubia`
-- 产物：23 MB 自编译 recovery 镜像（见 `prebuilt/`），已在本机验证格式为 Android bootimg、内含 TWRP 符号
+- 产物：25 MB 自编译 recovery 镜像（见 `prebuilt/`），已在本机验证格式为 Android bootimg、内含 TWRP 符号
+- 界面语言：内置简体中文 / 繁体中文 / 日语（`TW_EXTRA_LANGUAGES := true` + 默认 `zh_CN`），开机即为中文
 
 ## 预编译镜像
 
 | 文件 | 大小 | MD5 | SHA256 |
 |---|---|---|---|
-| `prebuilt/twrp-3.7.0_9-nx569j-selfbuilt-20261216.img` | 23,281,664 B | `fae1f206f42dee4f6d78a49b199f3546` | `ed036355cca17035fb90a12564fd789a9b88fcc660b92a7abbe97a60fc20fb1f` |
+| `prebuilt/twrp-3.7.0_9-nx569j-selfbuilt-20261216.img` | 25,677,824 B | `990f4abf2a46f2ca544be4d9e3dea0f3` | `acb86d59ecebffdad151df5f2483007122396f4aa2d757c681c038d255d7a927` |
 
 刷机（需解锁 BootLoader）：
 
@@ -125,7 +126,7 @@ NX569_ROOT=/mnt/d/nx569h_los16 bash scripts/apply_build_fixes.sh
 2. 复制 `stubs/` 中 `frameworks/base` 最小桩、`cryptfs_hw.h`、`linux/qseecom.h`；
 3. 创建 `external/doclava/res/assets/templates-sdk` 空目录；
 4. 按 `patches/disabled-bp-list.txt` 把 305 个无关 `Android.bp` 重命名为 `.disabled`；
-5. 应用 `config/twrp_patch` 并给 `BoardConfig.mk` 加 `SELINUX_IGNORE_NEVERALLOWS := true`。
+5. 应用 `config/twrp_patch`，给 `BoardConfig.mk` 加 `SELINUX_IGNORE_NEVERALLOWS := true`，给 `twrp.mk` 追加 `TW_EXTRA_LANGUAGES := true` 和 `TW_DEFAULT_LANGUAGE := zh_CN`（中文界面）。
 
 ### 4. 开始编译
 
@@ -185,6 +186,7 @@ ls -lh /mnt/d/nx569h_los16/ws/twrp/out/target/product/nx569j/recovery.img
 
 - 设备树 `device/nubia/nx569j` 与 `vendor/qcom/opensource/cryptfs_hw` 的补丁基于 LineageOS 16.0 分支；若重新 `repo sync`，请再次运行 `scripts/apply_build_fixes.sh` 恢复修改。
 - 首次编译建议先跑一次 `scripts/apply_build_fixes.sh`，确认输出全部为 `[OK]`/`[APPLY]`，再启动编译。
+- 固件内置多语言支持：`TW_EXTRA_LANGUAGES := true` 引入 `bootable/recovery/gui/theme/extra-languages`（zh_CN、zh_TW、ja 与 DroidSansFallback/NotoSansCJK 字体），`TW_DEFAULT_LANGUAGE := zh_CN` 将默认语言设为简体中文，开机即为中文，可在设置中切换。
 - 若在带 `LD_PRELOAD` 的受限沙箱（如某些 AI IDE 终端）里运行 `dpkg-deb`/`apt-cache` 报旧 `libstdc++` 错误，可对相应命令加 `env -u LD_PRELOAD -u LD_LIBRARY_PATH`；普通 Ubuntu 终端不需要。
 - 本仓库只覆盖 TWRP recovery 编译，不包含 LineageOS 16.0 ROM 编译配置。
 - 该镜像为个人基于公开源码自编译，非 TWRP 官方发布；刷机前请自行确认已备份，风险自负。
