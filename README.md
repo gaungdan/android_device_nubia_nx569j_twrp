@@ -137,6 +137,7 @@ ls -lh /mnt/d/nx569h_los16/ws/twrp/out/target/product/nx569j/recovery.img
 | `libcryptfsfde` 找不到 `cryptfs_hw.h` | 编译引用 `device/qcom/common/cryptfs_hw` | 复制 `cryptfs_hw.h` 到该路径 |
 | sepolicy neverallow 失败 | QCOM legacy `BOARD_SEPOLICY_DIRS` 与 Android 9 neverallow 冲突 | `BoardConfig.mk` 增加 `SELINUX_IGNORE_NEVERALLOWS := true` |
 | 精简树 soong bootstrap 失败 | 大量无关模块引用了被裁剪的仓库 | 按 `disabled-bp-list.txt` 重命名 305 个 `Android.bp`，并对少量模块做注释/依赖精简 |
+| kati FindEmulator 报路径不存在 | git 不保留空目录 `external/doclava/res/assets/templates-sdk` | `apply_build_fixes.sh` 中 `mkdir -p` 自动创建 |
 | 编译日志 0 字节 | `exec > >(tee ...)` 进程替换异常退出 | 改为管道 `| tee -a "$LOG"` + `PIPESTATUS` |
 | 低优先级编译 | 避免影响日常办公 | `nice -n 19 ionice -c 3` + 4 线程 |
 

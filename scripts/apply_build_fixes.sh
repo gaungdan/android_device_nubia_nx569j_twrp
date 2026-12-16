@@ -40,7 +40,9 @@ apply_patch system/libhidl                 "$REPO_DIR/patches/system_libhidl.pat
 apply_patch system/tools/aidl              "$REPO_DIR/patches/system_tools_aidl.patch"
 apply_patch vendor/qcom/opensource/cryptfs_hw "$REPO_DIR/patches/vendor_qcom_opensource_cryptfs_hw.patch"
 
-echo "== 2/3 复制桩文件（frameworks/base、cryptfs_hw 头文件）=="
+echo "== 2/3 复制桩文件（frameworks/base、cryptfs_hw 头文件、空目录 hack）=="
+# kati 的 FindEmulator 要求该路径存在（空目录不会被 git/清单创建）
+mkdir -p "$T/external/doclava/res/assets/templates-sdk"
 mkdir -p "$T/frameworks/base"
 cp -a "$REPO_DIR/stubs/frameworks/base/." "$T/frameworks/base/"
 mkdir -p "$T/device/qcom/common"
