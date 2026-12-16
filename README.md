@@ -37,7 +37,10 @@ fastboot boot twrp-3.7.0_9-nx569j-selfbuilt-20261216.img
 │   ├── device/qcom/common/cryptfs_hw/  # cryptfs_hw.h
 │   └── vendor/qcom/opensource/cryptfs_hw/kernel_headers/linux/qseecom.h
 ├── tools/libtinfo5/                    # libtinfo.so.5 + libncurses.so.5 (focal 兼容库)
+├── tools/py2debs/                      # Python 2.7.17 bionic deb（解包成 tools/py2root）
 ├── scripts/
+│   ├── setup_env.sh                    # 全新机器一键准备全部编译依赖
+│   ├── pull_twrp_sources.sh            # repo init + 放入 nx569j.xml + repo sync
 │   ├── apply_build_fixes.sh            # 一键幂等应用全部补丁/桩文件/禁用模块
 │   ├── apply_twrp_patch.sh             # 应用设备树 TWRP 配置
 │   ├── build_twrp.sh                   # nice 19 + ionice idle 低优先级编译
@@ -45,63 +48,71 @@ fastboot boot twrp-3.7.0_9-nx569j-selfbuilt-20261216.img
 └── prebuilt/                           # 已编译 recovery.img + md5
 ```
 
-## 从零复现编译
+## 从零复现编译（全新空白机器）
 
-环境：Windows 11 + WSL2 Ubuntu 24.04，内存 15G+，工作区在独立 ext4 VHDX（`/mnt/d/nx569h_los16/ws/twrp`）。
+### 0. 系统要求
 
-### 1. 准备依赖（Ubuntu 24.04 示例）
+| 项目 | 要求 |
+|---|---|
+| 系统 | Windows 11 + WSL2 Ubuntu 24.04（或原生 Ubuntu 24.04 x86_64） |
+| CPU / 内存 | 4 核以上 / 建议 16GB（8GB 可编但较慢） |
+| 磁盘 | 源码约 20GB + 编译 out 约 20GB，建议空闲 ≥ 60GB |
+| 文件系统 | 普通 ext4 目录即可，不需要 VHDX；路径可自定（下面以 `ROOT=/mnt/d/nx569h_los16` 为例） |
 
-假设 `ROOT=/mnt/d/nx569h_los16`，把本仓库 clone 到任意目录后，按下面准备：
+全新 Windows 安装 WSL2 Ubuntu（管理员 PowerShell）：
 
-```bash
-# 基础工具与 locale（soong 强制要求 en_US.UTF-8）
-sudo apt install git curl python3 openjdk-8-jdk 2>/dev/null || true
-sudo apt install android-sdk-build-tools ccache unzip zip 2>/dev/null || true
-sudo locale-gen en_US.UTF-8
-
-# repo 工具（放到 $ROOT/tools/bin/repo）
-mkdir -p $ROOT/tools/bin
-curl -o $ROOT/tools/bin/repo https://storage.googleapis.com/git-repo-downloads/repo
-chmod +x $ROOT/tools/bin/repo
-
-# OpenJDK 8（若系统源没有）：使用 Temurin 8 tarball
-mkdir -p $ROOT/tools/jdk8
-curl -L https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u514-b01/OpenJDK8U-jdk_x64_linux_hotspot_8u514b01.tar.gz \
-  | tar -xz -C $ROOT/tools/jdk8 --strip-components=1
-
-# Python 2.7：Ubuntu 24.04 已移除，可任选一种方式提供 python2 运行时，
-# 并在 $ROOT/tools/shims/ 下放 python/python2/python2.7 三个可执行包装脚本（exec 到 python2.7）
-# 交叉 gcc 4.9 的 perl 包装脚本依赖 PATH 中的 python（python2）。
-# 示例 shim 内容：
-#   #!/bin/sh
-#   PY2ROOT=/path/to/python2.7-root
-#   export PYTHONHOME="$PY2ROOT/usr"
-#   export LD_LIBRARY_PATH="$PY2ROOT/usr/lib/x86_64-linux-gnu:$PY2ROOT/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-#   exec "$PY2ROOT/usr/bin/python2.7" "$@"
-
-# AOSP 预编译 clang / header-abi-dumper 需要的兼容库（本仓库 tools/ 已包含 .so.5）
-mkdir -p $ROOT/tools
-cp -a tools/libtinfo5 $ROOT/tools/
+```powershell
+wsl --install -d Ubuntu-24.04
 ```
 
-`build_twrp.sh` 会自动设置 `JAVA_HOME=$ROOT/tools/jdk8`、`PATH=$ROOT/tools/shims:$ROOT/tools/bin:...`、`LD_LIBRARY_PATH=$ROOT/tools/libtinfo5/lib/x86_64-linux-gnu`。
-只需保证：
-- `tools/jdk8/bin/java` 存在（Java 8）
-- `tools/shims/python` 可用（Python 2.7）
-- `tools/libtinfo5/lib/x86_64-linux-gnu/lib{tinfo,ncurses}.so.5` 存在（仓库已附带）
-- `ccache` 已安装，locale 有 `en_US.UTF-8`
+以下命令都在 **Ubuntu 终端**里执行。
 
-### 2. 初始化 TWRP 源码树
+### 1. 克隆本仓库并一键准备环境
+
+```bash
+sudo apt-get update && sudo apt-get install -y git curl
+mkdir -p /mnt/d/nx569h_los16 && cd /mnt/d/nx569h_los16
+git clone https://github.com/gaungdan/android_device_nubia_nx569j_twrp.git
+cd android_device_nubia_nx569j_twrp
+
+# 一键准备：apt 依赖 + locale + Python2.7 + JDK8 + repo + ccache + 兼容库
+NX569_ROOT=/mnt/d/nx569h_los16 bash scripts/setup_env.sh
+```
+
+`setup_env.sh` 具体会安装/准备以下全部内容（需要 sudo 权限）：
+
+1. **apt 包**：`bc bison build-essential ccache curl flex g++-multilib gcc-multilib git gnupg gperf imagemagick lib32ncurses-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses-dev libsdl1.2-dev libssl-dev libwxgtk3.2-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev unzip tmux openssh-client locales python3 ca-certificates dpkg`（Ubuntu 24.04 中已不存在的旧包会自动跳过）
+2. **locale**：生成 `en_US.UTF-8`（soong 必需）
+3. **兼容库**：把仓库自带的 `tools/libtinfo5` 复制到 `$ROOT/tools/libtinfo5`（提供 `libtinfo.so.5`、`libncurses.so.5`，AOSP 预编译 clang 与 header-abi-dumper 需要）
+4. **Python 2.7**：用仓库自带的 `tools/py2debs/*.deb`（bionic 的 python2.7 及依赖）解包到 `$ROOT/tools/py2root`，生成 `$ROOT/tools/shims/{python,python2,python2.7}` 包装脚本，并执行 `sudo ln -sf $ROOT/tools/shims/python2 /usr/bin/python`（预编译交叉 gcc 4.9 脚本 shebang 写死 `/usr/bin/python`）
+5. **OpenJDK 8**：下载 Temurin 8u514 到 `$ROOT/tools/jdk8`（带 gh-proxy / ghfast 国内加速回退）
+6. **repo**：下载到 `$ROOT/tools/bin/repo`
+7. **ccache**：初始化 `$ROOT/ws/ccache`，上限 50G
+
+如果在中国大陆网络访问 GitHub/Google 较慢或失败，可在 `repo sync` 前配置镜像（与之前成功环境一致；镜像失效时换成可用的即可）：
+
+```bash
+git config --global url."https://gh-proxy.com/https://github.com/".insteadOf "https://github.com/"
+git config --global url."https://aosp.tuna.tsinghua.edu.cn/".insteadOf "https://android.googlesource.com/"
+```
+
+### 2. 拉取 TWRP 源码树（约 230 个项目 / 18GB）
+
+```bash
+NX569_ROOT=/mnt/d/nx569h_los16 bash scripts/pull_twrp_sources.sh 4
+```
+
+脚本等价于：
 
 ```bash
 mkdir -p /mnt/d/nx569h_los16/ws/twrp && cd /mnt/d/nx569h_los16/ws/twrp
-repo init -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_omni -b twrp-9.0
+$ROOT/tools/bin/repo init -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_omni -b twrp-9.0
 mkdir -p .repo/local_manifests
 cp /path/to/android_device_nubia_nx569j_twrp/manifest/nx569j.xml .repo/local_manifests/
-repo sync -j4
+$ROOT/tools/bin/repo sync -j4
 ```
 
-> 说明：`nx569j.xml` 已包含 HighwayStar 的三个设备仓库、sepolicy、sqlite/libdivsufsort/cryptfs_hw，以及裁剪掉 recovery 无关的 frameworks/base 等项目的 remove-project 条目。同步约 230 个项目、18 GB。
+> `nx569j.xml` 已包含 HighwayStar 的三个设备仓库、sepolicy、sqlite/libdivsufsort/cryptfs_hw，以及裁剪掉 recovery 无关项目的 remove-project 条目。
 
 ### 3. 应用全部修复（幂等）
 
@@ -110,10 +121,11 @@ NX569_ROOT=/mnt/d/nx569h_los16 bash scripts/apply_build_fixes.sh
 ```
 
 该脚本会：
-1. 用 `git apply` 应用 `patches/*.patch`；
+1. 用 `git apply` 应用 `patches/*.patch`（12 个仓库）；
 2. 复制 `stubs/` 中 `frameworks/base` 最小桩、`cryptfs_hw.h`、`linux/qseecom.h`；
-3. 按 `patches/disabled-bp-list.txt` 把 305 个无关 `Android.bp` 重命名为 `.disabled`；
-4. 应用 `config/twrp_patch` 并给 `BoardConfig.mk` 加 `SELINUX_IGNORE_NEVERALLOWS := true`。
+3. 创建 `external/doclava/res/assets/templates-sdk` 空目录；
+4. 按 `patches/disabled-bp-list.txt` 把 305 个无关 `Android.bp` 重命名为 `.disabled`；
+5. 应用 `config/twrp_patch` 并给 `BoardConfig.mk` 加 `SELINUX_IGNORE_NEVERALLOWS := true`。
 
 ### 4. 开始编译
 
@@ -124,6 +136,24 @@ tail -f $(ls -t /mnt/d/nx569h_los16/logs/twrp_build_*.log | head -1)
 # 产物
 ls -lh /mnt/d/nx569h_los16/ws/twrp/out/target/product/nx569j/recovery.img
 ```
+
+`build_twrp.sh` 会自动设置：
+- `JAVA_HOME=$ROOT/tools/jdk8`
+- `PATH=$ROOT/tools/shims:$ROOT/tools/bin:...`
+- `LD_LIBRARY_PATH=$ROOT/tools/libtinfo5/lib/x86_64-linux-gnu`
+- `CCACHE_DIR=$ROOT/ws/ccache`、`USE_CCACHE=1`、`ALLOW_MISSING_DEPENDENCIES=true`
+- 编译进程用 `nice -n 19 ionice -c 3` 低优先级运行（4 线程不卡日常使用）
+
+### 5. 手动准备清单（不使用 setup_env.sh 时）
+
+| 组件 | 放置位置 | 来源 |
+|---|---|---|
+| apt 编译依赖 | 系统 | 见上文第 1 步包列表 + `locale-gen en_US.UTF-8` |
+| JDK 8 | `$ROOT/tools/jdk8/bin/java` | Temurin 8u514 tarball（Ubuntu 24.04 源无 openjdk-8） |
+| Python 2.7 | `$ROOT/tools/py2root` + `$ROOT/tools/shims/python2` | 仓库自带 `tools/py2debs` 解包 + shim，并链接 `/usr/bin/python` |
+| libtinfo5/libncurses5 | `$ROOT/tools/libtinfo5/lib/x86_64-linux-gnu/` | 仓库自带 |
+| repo | `$ROOT/tools/bin/repo` | Google repo 下载脚本或 GitHub GitRepoReview/git-repo |
+| ccache | 系统 | `ccache -M 50G`（CCACHE_DIR=$ROOT/ws/ccache） |
 
 ## 已解决的关键问题记录
 
