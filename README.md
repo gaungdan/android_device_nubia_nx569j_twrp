@@ -159,20 +159,32 @@ ls -lh /mnt/d/nx569h_los16/ws/twrp/out/target/product/nx569j/recovery.img
 
 | 问题 | 现象 | 修复 |
 |---|---|---|
-| 内核 dtc 链接失败 | gcc 13 默认 `-fno-common`，`yylloc` 多重定义 | `scripts/dtc/dtc-lexer.lex.c_shipped`：`YYLTYPE yylloc;` → `extern YYLTYPE yylloc;` |
-| keystore 缺 AIDL | 精简树删除了 frameworks/base | 从本地 git 对象提取 5 个 AIDL 放进 `frameworks/base/core/java`，补 `Android.bp` filegroup |
-| keystore 缺 `DropBoxManager.h` | `libservices` 未定义 | 复制完整 LOS16 的 `frameworks/base/libs/services`，keystore `Android.bp` 恢复 `libservices` 链接 |
-| `header-abi-dumper` 报错 | 缺 `libncurses.so.5` | focal `libncurses5` deb 解包到 `tools/libtinfo5/` 并加入 `LD_LIBRARY_PATH` |
-| `libcryptfs_hw` 缺 `generated_kernel_headers` | 模块定义在已移除的 vendor/lineage | 把 `linux/qseecom.h` 放到模块 `kernel_headers/` + `local_include_dirs`，移除模块依赖 |
-| `libcryptfsfde` 找不到 `cryptfs_hw.h` | 编译引用 `device/qcom/common/cryptfs_hw` | 复制 `cryptfs_hw.h` 到该路径 |
-| sepolicy neverallow 失败 | QCOM legacy `BOARD_SEPOLICY_DIRS` 与 Android 9 neverallow 冲突 | `BoardConfig.mk` 增加 `SELINUX_IGNORE_NEVERALLOWS := true` |
-| 精简树 soong bootstrap 失败 | 大量无关模块引用了被裁剪的仓库 | 按 `disabled-bp-list.txt` 重命名 305 个 `Android.bp`，并对少量模块做注释/依赖精简 |
+| locale 导致 `lunch` 找不到产品 | Ubuntu 24.04 只有 `C.utf8`，soong 只认 `C.UTF-8`/`en_US.UTF-8`，报 "Don't have a product spec" | `setup_env.sh` 生成 `en_US.UTF-8`（`locale-gen en_US.UTF-8`） |
+| 预编译交叉 gcc 4.9 报找不到 `/usr/bin/python` | 工具链包装脚本 shebang 是 `#!/usr/bin/python`，Ubuntu 24.04 已无 python2 | `setup_env.sh` 解包 Python 2.7 并建 shim + `sudo ln -sf $ROOT/tools/shims/python2 /usr/bin/python` |
+| AOSP 预编译 clang 缺 `libtinfo.so.5` | 报 `error while loading shared libraries: libtinfo.so.5` | 仓库 `tools/libtinfo5` 提供 `.so.5`，`build_twrp.sh` 设置 `LD_LIBRARY_PATH` |
+| `header-abi-dumper` 缺 `libncurses.so.5` | 编译 bionic 时 `header-abi-dumper` 启动失败 | 仓库 `tools/libtinfo5` 同时提供 `libncurses.so.5`，同一 `LD_LIBRARY_PATH` |
+| 内核 dtc 链接失败 | gcc 13 默认 `-fno-common`，`multiple definition of yylloc` | `scripts/dtc/dtc-lexer.lex.c_shipped`：`YYLTYPE yylloc;` → `extern YYLTYPE yylloc;` |
+| soong bootstrap 失败（大量缺失依赖） | TWRP 精简清单删除了 frameworks/base 等仓库，但残留模块仍引用它们 | 按 `patches/disabled-bp-list.txt` 把 305 个无关 `Android.bp` 重命名为 `.disabled`；少量模块用补丁注释/精简依赖（bouncycastle、tensorflow、libhardware、system/core、system/keymaster、system/libhidl、system/tools/aidl） |
+| 精简清单误删 recovery 必需仓库 | 移除了 hardware/interfaces、frameworks/native、system/hardware/interfaces、system/netd、system/timezone 等导致 libe4crypt/libhwbinder 链路断 | 在 `manifest/nx569j.xml` 中去掉对应的 `remove-project` 并保留恢复项目 |
+| keystore 缺 `IKeyAttestationApplicationIdProvider.aidl` | 构建报 `module keystore missing dependencies: ... frameworks/base/core/java` | `stubs/frameworks/base/core/java/` 放 AIDL 文件、`Android.bp` filegroup（含 `Signature`、`KeyAttestationPackageInfo` 等依赖） |
+| keystore 缺 `android/os/DropBoxManager.h` | `libservices` 模块在精简树中不存在 | `stubs/frameworks/base/libs/services/` 补齐 `libservices` 源码与 `IDropBoxManagerService.aidl`/`DropBoxManager.aidl` |
+| `libcryptfs_hw` 缺 `generated_kernel_headers` 模块 | 该 soong 模块定义在已移除的 vendor/lineage 中 | `vendor/qcom/opensource/cryptfs_hw/Android.bp` 移除该依赖，改 `local_include_dirs: ["kernel_headers"]`，提供 `linux/qseecom.h` |
+| `libcryptfsfde` 找不到 `cryptfs_hw.h` | `bootable/recovery` 引用 `device/qcom/common/cryptfs_hw` | `stubs/device/qcom/common/cryptfs_hw/cryptfs_hw.h` |
+| sepolicy neverallow 失败 | QCOM legacy `BOARD_SEPOLICY_DIRS` 中 `allow vold mnt_vendor_file:dir` 违反 Android 9 `domain.te` neverallow | `BoardConfig.mk` 增加 `SELINUX_IGNORE_NEVERALLOWS := true` |
+| device tree camera/audio 模块 C_INCLUDES 越界 | TWRP 精简树不含完整 ROM 头文件环境 | `device/nubia/nx569j/Android.mk` 精简为仅 rootdir 与 twrp 覆盖目录（见补丁） |
+| `charger` 模块编译依赖缺失 | embedded.mk 强制打包 charger，精简树无对应依赖 | `build/make/target/product/embedded.mk` 移除 charger（见补丁） |
+| `bootable/recovery` 重链接 `libservices.so` 失败 | Android.mk 里 `RELINK_SOURCE_FILES += libservices.so`，而该库由我们补齐的模块生成 | `bootable/recovery/prebuilt/Android.mk` 注释该行（见补丁） |
 | kati FindEmulator 报路径不存在 | git 不保留空目录 `external/doclava/res/assets/templates-sdk` | `apply_build_fixes.sh` 中 `mkdir -p` 自动创建 |
-| 编译日志 0 字节 | `exec > >(tee ...)` 进程替换异常退出 | 改为管道 `| tee -a "$LOG"` + `PIPESTATUS` |
-| 低优先级编译 | 避免影响日常办公 | `nice -n 19 ionice -c 3` + 4 线程 |
+| `repo sync` 后修改全部丢失 | `repo sync` 会把项目重置回 tag/分支原始状态 | 任何 `repo sync` 完成后必须重新执行 `scripts/apply_build_fixes.sh` |
+| tmux 残留会话导致“编译没反应” | 旧 `los16-twrp` 会话仍在，`start_twrp.sh` 检测到后直接退出，不会创建新日志 | `tmux kill-session -t los16-twrp` 后重新 `start_twrp.sh` |
+| 编译日志 0 字节无法定位错误 | `exec > >(tee ...)` 进程替换异常退出 | 改为管道 `| tee -a "$LOG"` + `${PIPESTATUS[0]}`（见 `build_twrp.sh`） |
+| 低优先级编译 | 避免编译时卡电脑 | `nice -n 19 ionice -c 3` + 4 线程（`start_twrp.sh 4`） |
+| 定位编译错误 | 只看末尾 `ninja: build stopped` 不够 | 在日志中 `grep -an 'FAILED:' twrp_build_*.log`，再查看该行后 20 行真实编译器/校验错误 |
 
 ## 注意事项
 
 - 设备树 `device/nubia/nx569j` 与 `vendor/qcom/opensource/cryptfs_hw` 的补丁基于 LineageOS 16.0 分支；若重新 `repo sync`，请再次运行 `scripts/apply_build_fixes.sh` 恢复修改。
+- 首次编译建议先跑一次 `scripts/apply_build_fixes.sh`，确认输出全部为 `[OK]`/`[APPLY]`，再启动编译。
+- 若在带 `LD_PRELOAD` 的受限沙箱（如某些 AI IDE 终端）里运行 `dpkg-deb`/`apt-cache` 报旧 `libstdc++` 错误，可对相应命令加 `env -u LD_PRELOAD -u LD_LIBRARY_PATH`；普通 Ubuntu 终端不需要。
 - 本仓库只覆盖 TWRP recovery 编译，不包含 LineageOS 16.0 ROM 编译配置。
 - 该镜像为个人基于公开源码自编译，非 TWRP 官方发布；刷机前请自行确认已备份，风险自负。
