@@ -1,0 +1,61 @@
+diff --git a/Android.bp b/Android.bp
+index 8f1a364..fd4f70b 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -75,31 +75,33 @@ java_library {
+ // A guaranteed unstripped version of bouncycastle.
+ // The build system may or may not strip the bouncycastle jar, but this one will
+ // not be stripped. See b/24535627.
+-java_library {
+-    name: "bouncycastle-testdex",
+-    defaults: ["bouncycastle-defaults"],
+-
+-    static_libs: ["bouncycastle-unbundled"],
+-    no_framework_libs: true,
+-    jarjar_rules: "jarjar-rules.txt",
+-    java_version: "1.7",
+-}
++// disabled: bouncycastle-testdex (needs core-oj/core-libart)
++// java_library {
++//     name: "bouncycastle-testdex",
++//     defaults: ["bouncycastle-defaults"],
++// 
++//     static_libs: ["bouncycastle-unbundled"],
++//     no_framework_libs: true,
++//     jarjar_rules: "jarjar-rules.txt",
++//     java_version: "1.7",
++// }
+ 
+ // PKIX classes used for testing
+-java_library_static {
+-    name: "bouncycastle-bcpkix",
+-    defaults: ["bouncycastle-defaults"],
+-
+-    static_libs: ["bouncycastle-bcpkix-unbundled"],
+-    no_framework_libs: true,
+-    java_version: "1.7",
+-
+-    target: {
+-        android: {
+-            jarjar_rules: "jarjar-rules.txt",
+-        },
+-    },
+-}
++// disabled: bouncycastle-bcpkix (needs core-oj/core-libart)
++// java_library_static {
++//     name: "bouncycastle-bcpkix",
++//     defaults: ["bouncycastle-defaults"],
++// 
++//     static_libs: ["bouncycastle-bcpkix-unbundled"],
++//     no_framework_libs: true,
++//     java_version: "1.7",
++// 
++//     target: {
++//         android: {
++//             jarjar_rules: "jarjar-rules.txt",
++//         },
++//     },
++// }
+ 
+ java_library_static {
+     name: "bouncycastle-bcpkix-unbundled",

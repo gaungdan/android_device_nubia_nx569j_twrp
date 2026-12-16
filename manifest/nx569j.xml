@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <!-- TWRP recovery build for Nubia Z17 mini (NX569J/NX569H, msm8976) -->
+  <remote name="highwaystar" fetch="https://github.com/HighwayStar" />
+  <remote name="gh" fetch="https://github.com" />
+
+  <project name="android_device_nubia_nx569j"
+           path="device/nubia/nx569j"
+           remote="highwaystar"
+           revision="lineage-16.0" />
+
+  <project name="android_kernel_nubia_msm8976"
+           path="kernel/nubia/msm8976"
+           remote="highwaystar"
+           revision="lineage-16.0" />
+
+  <project name="android_vendor_nubia"
+           path="vendor/nubia"
+           remote="highwaystar"
+           revision="lineage-16.0" />
+
+  <!-- BoardConfig.mk: include device/qcom/sepolicy/sepolicy.mk 需要此仓库 -->
+  <project name="LineageOS/android_device_qcom_sepolicy"
+           path="device/qcom/sepolicy"
+           remote="gh"
+           revision="lineage-16.0" />
+
+  <!-- recovery 不需要 frameworks/base；其 hwui 引用的 skia_deps 被官方
+       remove-minimal.xml 移除的 external/skia 定义，导致 soong 解析失败。
+       整体移除 frameworks/base 一劳永逸。 -->
+  <remove-project name="android_frameworks_base_old" />
+
+  <!-- 以下目录的 Android.bp 引用了被裁剪仓库中的模块(junit/libyuv/VTS/metalava等)，
+       recovery 构建不使用这些目录，全部移除以保证 soong bootstrap 通过
+       (frameworks/native 已恢复: HIDL/libhwbinder 依赖其 binder 核心) -->
+  <remove-project name="android_frameworks_av" />
+  <remove-project name="platform/frameworks/hardware/interfaces" />
+  <remove-project name="platform/libcore" />
+  <remove-project name="platform/tools/metalava" />
+
+  <!-- 第二轮: 混合坏模块的项目整体移除（recovery 不使用）
+       (hardware/interfaces 已恢复: libe4crypt/libhwbinder/HIDL 传输层需要它) -->
+  <remove-project name="platform/external/skqp" />
+  <remove-project name="platform/tools/apkzlib" />
+  <remove-project name="platform/external/libbrillo" />
+  <remove-project name="platform/external/puffin" />
+
+  <!-- 第三轮: 重新引入被官方裁剪但 recovery 需要的小仓库 -->
+  <project name="platform/external/sqlite" path="external/sqlite" remote="aosp" revision="refs/tags/android-9.0.0_r47" />
+  <project name="platform/external/libdivsufsort" path="external/libdivsufsort" remote="aosp" revision="refs/tags/android-9.0.0_r47" />
+  <project name="LineageOS/android_vendor_qcom_opensource_cryptfs_hw" path="vendor/qcom/opensource/cryptfs_hw" remote="gh" revision="lineage-16.0" />
+</manifest>

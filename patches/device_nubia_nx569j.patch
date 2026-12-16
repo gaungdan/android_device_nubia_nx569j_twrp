@@ -1,0 +1,131 @@
+diff --git a/Android.mk b/Android.mk
+index 4a6b6c6..e01ced7 100644
+--- a/Android.mk
++++ b/Android.mk
+@@ -1,95 +1,7 @@
+-#
+-# Copyright 2018 The LineageOS Project
+-#
+-# Licensed under the Apache License, Version 2.0 (the "License");
+-# you may not use this file except in compliance with the License.
+-# You may obtain a copy of the License at
+-#
+-#      http://www.apache.org/licenses/LICENSE-2.0
+-#
+-# Unless required by applicable law or agreed to in writing, software
+-# distributed under the License is distributed on an "AS IS" BASIS,
+-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-# See the License for the specific language governing permissions and
+-# limitations under the License.
+-#
+-
+-# This contains the module build definitions for the hardware-specific
+-# components for this device.
+-#
+-# As much as possible, those components should be built unconditionally,
+-# with device-specific names to avoid collisions, to avoid device-specific
+-# bitrot and build breakages. Building a component unconditionally does
+-# *not* include it on all devices, so it is safe even with hardware-specific
+-# components.
+-
++# TWRP minimal build: 仅包含 rootdir (fstab/init 文件) 与 twrp 覆盖目录,
++# 不包含 camera/audio 等 ROM 专用模块
+ LOCAL_PATH := $(call my-dir)
+ 
+-ifeq ($(TARGET_DEVICE),nx569j)
+-
+-include $(call all-makefiles-under,$(LOCAL_PATH))
+-
+-include $(CLEAR_VARS)
+-
+-IMS_LIBS := libimscamera_jni.so libimsmedia_jni.so
+-IMS_SYMLINKS := $(addprefix $(TARGET_OUT_APPS_PRIVILEGED)/ims/lib/arm64/,$(notdir $(IMS_LIBS)))
+-$(IMS_SYMLINKS): $(LOCAL_INSTALLED_MODULE)
+-	@echo "IMS lib link: $@"
+-	@mkdir -p $(dir $@)
+-	@rm -rf $@
+-	$(hide) ln -sf /system/vendor/lib64/$(notdir $@) $@
+-
+-ALL_DEFAULT_INSTALLED_MODULES += $(IMS_SYMLINKS)
+-
+-RFS_MSM_ADSP_SYMLINKS := $(TARGET_OUT)/rfs/msm/adsp/
+-$(RFS_MSM_ADSP_SYMLINKS): $(LOCAL_INSTALLED_MODULE)
+-	@echo "Creating RFS MSM ADSP folder structure: $@"
+-	@rm -rf $@/*
+-	@mkdir -p $(dir $@)/readonly
+-	$(hide) ln -sf /data/tombstones/lpass $@/ramdumps
+-	$(hide) ln -sf /persist/rfs/msm/adsp $@/readwrite
+-	$(hide) ln -sf /persist/rfs/shared $@/shared
+-	$(hide) ln -sf /persist/hlos_rfs/shared $@/hlos
+-	$(hide) ln -sf /firmware $@/readonly/firmware
+-
+-RFS_MSM_MPSS_SYMLINKS := $(TARGET_OUT)/rfs/msm/mpss/
+-$(RFS_MSM_MPSS_SYMLINKS): $(LOCAL_INSTALLED_MODULE)
+-	@echo "Creating RFS MSM MPSS folder structure: $@"
+-	@rm -rf $@/*
+-	@mkdir -p $(dir $@)/readonly
+-	$(hide) ln -sf /data/tombstones/modem $@/ramdumps
+-	$(hide) ln -sf /persist/rfs/msm/mpss $@/readwrite
+-	$(hide) ln -sf /persist/rfs/shared $@/shared
+-	$(hide) ln -sf /persist/hlos_rfs/shared $@/hlos
+-	$(hide) ln -sf /firmware $@/readonly/firmware
+-
+-ALL_DEFAULT_INSTALLED_MODULES += $(RFS_MSM_ADSP_SYMLINKS) $(RFS_MSM_MPSS_SYMLINKS)
+-
+-WLAN_PERSIST_INI_SYMLINK := $(TARGET_OUT_VENDOR)/firmware/wlan/prima/WCNSS_qcom_cfg.ini
+-$(WLAN_PERSIST_INI_SYMLINK): $(LOCAL_INSTALLED_MODULE)
+-	@echo "WCNSS persist config ini link: $@"
+-	@mkdir -p $(dir $@)
+-	@rm -rf $@
+-	$(hide) ln -sf /persist/WCNSS_qcom_cfg.ini $@
+-
+-ALL_DEFAULT_INSTALLED_MODULES += $(WLAN_PERSIST_INI_SYMLINK)
+-
+-WCNSS_PERSIST_FW_SYMLINK := $(TARGET_OUT_VENDOR)/firmware/wlan/prima/WCNSS_qcom_wlan_nv.bin
+-$(WCNSS_PERSIST_FW_SYMLINK): $(LOCAL_INSTALLED_MODULE)
+-	@echo "WCNSS persist config ini link: $@"
+-	@mkdir -p $(dir $@)
+-	@rm -rf $@
+-	$(hide) ln -sf /persist/WCNSS_qcom_wlan_nv.bin $@
+-
+-ALL_DEFAULT_INSTALLED_MODULES += $(WCNSS_PERSIST_FW_SYMLINK)
+-
+-WCNSS_PERSIST_DICT_SYMLINK := $(TARGET_OUT_VENDOR)/firmware/wlan/prima/WCNSS_wlan_dictionary.dat
+-$(WCNSS_PERSIST_DICT_SYMLINK): $(LOCAL_INSTALLED_MODULE)
+-	@echo "WCNSS persist config ini link: $@"
+-	@mkdir -p $(dir $@)
+-	@rm -rf $@
+-	$(hide) ln -sf /persist/WCNSS_wlan_dictionary.dat $@
+-
+-ALL_DEFAULT_INSTALLED_MODULES += $(WCNSS_PERSIST_DICT_SYMLINK)
+-
++ifeq ($(WITH_TWRP),true)
++include $(LOCAL_PATH)/rootdir/Android.mk
+ endif
+diff --git a/AndroidProducts.mk b/AndroidProducts.mk
+index 7e90670..5dfd5ad 100644
+--- a/AndroidProducts.mk
++++ b/AndroidProducts.mk
+@@ -12,5 +12,7 @@
+ # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ # See the License for the specific language governing permissions and
+ # limitations under the License.
++#
+ PRODUCT_MAKEFILES := \
+-    $(LOCAL_DIR)/lineage_nx569j.mk
+\ No newline at end of file
++    $(LOCAL_DIR)/lineage_nx569j.mk \
++    $(LOCAL_DIR)/omni_nx569j.mk
+diff --git a/BoardConfig.mk b/BoardConfig.mk
+index 7635bbb..de62d96 100644
+--- a/BoardConfig.mk
++++ b/BoardConfig.mk
+@@ -203,6 +203,8 @@ BOARD_USES_QC_TIME_SERVICES := true
+ 
+ # SELinux
+ include device/qcom/sepolicy/sepolicy.mk
++# TWRP 精简树: QCOM legacy BOARD_SEPOLICY_DIRS 与 Android 9 neverallow 冲突
++SELINUX_IGNORE_NEVERALLOWS := true
+ 
+ # Recovery
+ TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/rootdir/fstab.qcom

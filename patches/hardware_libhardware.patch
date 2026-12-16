@@ -1,0 +1,314 @@
+diff --git a/Android.bp b/Android.bp
+index 4766b71d..6ec88a0d 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -6,13 +6,11 @@ cc_library_headers {
+         "libaudio_system_headers",
+         "libsystem_headers",
+         "libcutils_headers",
+-        "libbluetooth-types-header",
+     ],
+     export_header_lib_headers: [
+         "libaudio_system_headers",
+         "libsystem_headers",
+         "libcutils_headers",
+-        "libbluetooth-types-header",
+     ],
+ 
+     export_include_dirs: ["include"],
+diff --git a/modules/audio_remote_submix/Android.bp b/modules/audio_remote_submix/Android.bp
+deleted file mode 100644
+index c7d018c0..00000000
+--- a/modules/audio_remote_submix/Android.bp
++++ /dev/null
+@@ -1,34 +0,0 @@
+-// Copyright (C) 2012 The Android Open Source Project
+-//
+-// Licensed under the Apache License, Version 2.0 (the "License");
+-// you may not use this file except in compliance with the License.
+-// You may obtain a copy of the License at
+-//
+-//      http://www.apache.org/licenses/LICENSE-2.0
+-//
+-// Unless required by applicable law or agreed to in writing, software
+-// distributed under the License is distributed on an "AS IS" BASIS,
+-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-// See the License for the specific language governing permissions and
+-// limitations under the License.
+-
+-cc_library_shared {
+-    name: "audio.r_submix.default",
+-    relative_install_path: "hw",
+-    vendor: true,
+-    srcs: ["audio_hw.cpp"],
+-    include_dirs: [
+-        "system/media/audio_utils/include",
+-    ],
+-    shared_libs: [
+-        "liblog",
+-        "libcutils",
+-        "libutils",
+-        "libnbaio_mono",
+-    ],
+-    static_libs: ["libmedia_helper"],
+-
+-    cflags: ["-Wno-unused-parameter"],
+-
+-    header_libs: ["libhardware_headers"],
+-}
+diff --git a/modules/audio_remote_submix/tests/Android.bp b/modules/audio_remote_submix/tests/Android.bp
+deleted file mode 100644
+index 8e4d42d0..00000000
+--- a/modules/audio_remote_submix/tests/Android.bp
++++ /dev/null
+@@ -1,29 +0,0 @@
+-// Copyright (C) 2018 The Android Open Source Project
+-//
+-// Licensed under the Apache License, Version 2.0 (the "License");
+-// you may not use this file except in compliance with the License.
+-// You may obtain a copy of the License at
+-//
+-//      http://www.apache.org/licenses/LICENSE-2.0
+-//
+-// Unless required by applicable law or agreed to in writing, software
+-// distributed under the License is distributed on an "AS IS" BASIS,
+-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-// See the License for the specific language governing permissions and
+-// limitations under the License.
+-
+-cc_test {
+-    name: "r_submix_tests",
+-
+-    srcs: ["remote_submix_tests.cpp"],
+-
+-    shared_libs: [
+-        "libhardware",
+-        "liblog",
+-        "libutils",
+-    ],
+-
+-    cflags: ["-Wall", "-Werror", "-O0", "-g",],
+-
+-    header_libs: ["libaudiohal_headers"],
+-}
+diff --git a/modules/hwcomposer/Android.bp b/modules/hwcomposer/Android.bp
+deleted file mode 100644
+index 4f429be1..00000000
+--- a/modules/hwcomposer/Android.bp
++++ /dev/null
+@@ -1,32 +0,0 @@
+-// Copyright (C) 2008 The Android Open Source Project
+-//
+-// Licensed under the Apache License, Version 2.0 (the "License");
+-// you may not use this file except in compliance with the License.
+-// You may obtain a copy of the License at
+-//
+-//      http://www.apache.org/licenses/LICENSE-2.0
+-//
+-// Unless required by applicable law or agreed to in writing, software
+-// distributed under the License is distributed on an "AS IS" BASIS,
+-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-// See the License for the specific language governing permissions and
+-// limitations under the License.
+-
+-// HAL module implemenation stored in
+-// hw/<OVERLAY_HARDWARE_MODULE_ID>.<ro.product.board>.so
+-cc_library_shared {
+-    name: "hwcomposer.default",
+-    relative_install_path: "hw",
+-    vendor: true,
+-    shared_libs: [
+-        "liblog",
+-        "libEGL",
+-    ],
+-    srcs: ["hwcomposer.cpp"],
+-    header_libs: ["libhardware_headers"],
+-    cflags: [
+-        "-DLOG_TAG=\"hwcomposer\"",
+-        "-Wall",
+-        "-Werror",
+-    ],
+-}
+diff --git a/modules/sensors/dynamic_sensor/Android.bp b/modules/sensors/dynamic_sensor/Android.bp
+deleted file mode 100644
+index 214d97cf..00000000
+--- a/modules/sensors/dynamic_sensor/Android.bp
++++ /dev/null
+@@ -1,134 +0,0 @@
+-// Copyright (C) 2017 The Android Open Source Project
+-//
+-// Licensed under the Apache License, Version 2.0 (the "License");
+-// you may not use this file except in compliance with the License.
+-// You may obtain a copy of the License at
+-//
+-//      http://www.apache.org/licenses/LICENSE-2.0
+-//
+-// Unless required by applicable law or agreed to in writing, software
+-// distributed under the License is distributed on an "AS IS" BASIS,
+-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-// See the License for the specific language governing permissions and
+-// limitations under the License.
+-
+-cc_defaults {
+-    name: "dynamic_sensor_defaults",
+-
+-    // intended to be integrated into hal, thus vendor
+-    vendor: true,
+-
+-    cflags: [
+-        "-Wall",
+-        "-Werror",
+-        "-Wextra",
+-    ],
+-    export_include_dirs: ["."],
+-
+-    shared_libs: [
+-        "libhidparser",
+-    ],
+-
+-    target: {
+-        android: {
+-            srcs: [
+-                "BaseDynamicSensorDaemon.cpp",
+-                "BaseSensorObject.cpp",
+-                "ConnectionDetector.cpp",
+-                "DummyDynamicAccelDaemon.cpp",
+-                "DynamicSensorManager.cpp",
+-                "HidRawDevice.cpp",
+-                "HidRawSensor.cpp",
+-                "HidRawSensorDaemon.cpp",
+-                "HidRawSensorDevice.cpp",
+-                "RingBuffer.cpp",
+-            ],
+-            shared_libs: [
+-                "libbase",
+-                "libcutils",
+-                "liblog",
+-                "libutils",
+-            ],
+-            header_libs: [
+-                "libhardware_headers",
+-                "libstagefright_foundation_headers",
+-            ],
+-        },
+-
+-        host: {
+-            local_include_dirs: [
+-                "test",
+-                "HidUtils/test",
+-            ],
+-        },
+-
+-        // host test is targeting linux host only
+-        darwin: {
+-            enabled: false,
+-        },
+-    },
+-}
+-
+-//
+-// There are two ways to utilize the dynamic sensor module:
+-//   1. Use as an extension in an existing hal: declare dependency on libdynamic_sensor_ext shared
+-//      library in existing sensor hal.
+-//   2. Use as a standalone sensor HAL and configure multihal to combine it with sensor hal that
+-//      hosts other sensors: add dependency on sensors.dynamic_sensor_hal in device level makefile and
+-//      write multihal configuration file accordingly.
+-//
+-// Please take only one of these two options to avoid conflict over hardware resource.
+-//
+-//
+-// Option 1: sensor extension module
+-//
+-cc_library_shared {
+-    name: "libdynamic_sensor_ext",
+-    defaults: ["dynamic_sensor_defaults"],
+-
+-    cflags: ["-DLOG_TAG=\"DynamicSensorExt\""],
+-}
+-
+-//
+-// Option 2: independent sensor hal
+-//
+-cc_library_shared {
+-    name: "sensors.dynamic_sensor_hal",
+-    defaults: ["dynamic_sensor_defaults"],
+-    relative_install_path: "hw",
+-
+-    cflags: ["-DLOG_TAG=\"DynamicSensorHal\""],
+-
+-    srcs: ["sensors.cpp"],
+-}
+-
+-//
+-// Host test for HidRawSensor. Test with dummy test HID descriptors.
+-//
+-cc_binary_host {
+-    name: "hidrawsensor_host_test",
+-    defaults: ["dynamic_sensor_defaults"],
+-
+-    srcs: [
+-        "HidRawSensor.cpp",
+-        "BaseSensorObject.cpp",
+-        "HidUtils/test/TestHidDescriptor.cpp",
+-        "test/HidRawSensorTest.cpp",
+-    ],
+-}
+-
+-//
+-// Host test for HidRawDevice and HidRawSensor. Test with hidraw
+-// device node.
+-//
+-cc_binary_host {
+-    name: "hidrawdevice_host_test",
+-    defaults: ["dynamic_sensor_defaults"],
+-
+-    srcs: [
+-        "HidRawDevice.cpp",
+-        "HidRawSensor.cpp",
+-        "BaseSensorObject.cpp",
+-        "test/HidRawDeviceTest.cpp",
+-    ],
+-}
+diff --git a/tests/hwc/Android.bp b/tests/hwc/Android.bp
+deleted file mode 100644
+index 782a314f..00000000
+--- a/tests/hwc/Android.bp
++++ /dev/null
+@@ -1,37 +0,0 @@
+-cc_library_static {
+-    name: "libcnativewindow",
+-    srcs: [
+-        "cnativewindow.c",
+-        "util.c",
+-    ],
+-    cflags: [
+-        "-Wall",
+-        "-Werror",
+-        "-Wno-unused-parameter",
+-    ],
+-    shared_libs: [
+-        "libEGL",
+-        "libGLESv2",
+-        "libdl",
+-        "libhardware",
+-        "libnativewindow",
+-    ],
+-}
+-
+-cc_binary {
+-    name: "hwc-test-arrows",
+-    srcs: ["test-arrows.c"],
+-    static_libs: ["libcnativewindow"],
+-    shared_libs: [
+-        "libEGL",
+-        "libGLESv2",
+-        "libdl",
+-        "libhardware",
+-        "libnativewindow",
+-    ],
+-    cflags: [
+-        "-DGL_GLEXT_PROTOTYPES",
+-        "-Wall",
+-        "-Werror",
+-    ],
+-}

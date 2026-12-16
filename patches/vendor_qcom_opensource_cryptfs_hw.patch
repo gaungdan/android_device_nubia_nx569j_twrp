@@ -1,0 +1,34 @@
+diff --git a/Android.bp b/Android.bp
+index 8bddd86..72a31c4 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -10,25 +10,13 @@ commonSharedLibraries = [
+ 
+ cc_library_shared {
+     name: "libcryptfs_hw",
+-    header_libs: ["generated_kernel_headers",
+-                  "libhardware_headers"],
+-    cflags: ["-DCONFIG_HW_DISK_ENCRYPTION"],
++    vendor: true,
++    header_libs: ["libhardware_headers"],
++    local_include_dirs: ["kernel_headers"],
++    cflags: ["-DCONFIG_HW_DISK_ENCRYPTION", "-DLEGACY_HW_DISK_ENCRYPTION"],
+     srcs: sourceFiles,
+     shared_libs: commonSharedLibraries,
+ 
+-    product_variables: {
+-        lineage: {
+-            should_skip_waiting_for_qsee: {
+-                cflags: ["-DSKIP_WAITING_FOR_QSEE"],
+-            },
+-            supports_legacy_hw_fde: {
+-                cflags: ["-DLEGACY_HW_DISK_ENCRYPTION"],
+-            },
+-            uses_metadata_as_fde_key: {
+-                cflags: ["-DUSE_METADATA_FOR_KEY"],
+-            },
+-        },
+-    },
+ 
+     owner: "qti",
+ }

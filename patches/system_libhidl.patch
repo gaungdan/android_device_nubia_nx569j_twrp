@@ -1,0 +1,68 @@
+diff --git a/Android.bp b/Android.bp
+index 032a61a..3a35373 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -20,6 +20,8 @@ cc_defaults {
+     ],
+ }
+ 
++/* ==== disabled: deps pruned by minimal manifest ==== */
++/*
+ cc_test {
+     name: "libhidl_test",
+     defaults: ["libhidl-defaults"],
+@@ -47,3 +49,4 @@ cc_test {
+         "-g",
+     ],
+ }
++*/
+diff --git a/transport/base/1.0/Android.bp b/transport/base/1.0/Android.bp
+index 8d8e38d..81ac307 100644
+--- a/transport/base/1.0/Android.bp
++++ b/transport/base/1.0/Android.bp
+@@ -14,7 +14,7 @@ hidl_interface {
+     types: [
+         "DebugInfo",
+     ],
+-    gen_java: true,
++    gen_java: false,
+ }
+ 
+ cc_library_shared {
+diff --git a/transport/manager/1.0/Android.bp b/transport/manager/1.0/Android.bp
+index 59abc13..bce2b61 100644
+--- a/transport/manager/1.0/Android.bp
++++ b/transport/manager/1.0/Android.bp
+@@ -14,7 +14,7 @@ hidl_interface {
+     interfaces: [
+         "android.hidl.base@1.0",
+     ],
+-    gen_java: true,
++    gen_java: false,
+ }
+ 
+ cc_library_shared {
+diff --git a/transport/manager/1.1/Android.bp b/transport/manager/1.1/Android.bp
+index cde68a7..49cfa17 100644
+--- a/transport/manager/1.1/Android.bp
++++ b/transport/manager/1.1/Android.bp
+@@ -14,6 +14,6 @@ hidl_interface {
+         "android.hidl.base@1.0",
+         "android.hidl.manager@1.0",
+     ],
+-    gen_java: true,
++    gen_java: false,
+ }
+ 
+diff --git a/transport/token/1.0/Android.bp b/transport/token/1.0/Android.bp
+index c0988cb..121d44a 100644
+--- a/transport/token/1.0/Android.bp
++++ b/transport/token/1.0/Android.bp
+@@ -12,6 +12,6 @@ hidl_interface {
+     interfaces: [
+         "android.hidl.base@1.0",
+     ],
+-    gen_java: true,
++    gen_java: false,
+ }
+ 

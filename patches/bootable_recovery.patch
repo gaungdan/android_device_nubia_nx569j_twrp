@@ -1,0 +1,13 @@
+diff --git a/prebuilt/Android.mk b/prebuilt/Android.mk
+index 17636ae6..3c2467ec 100644
+--- a/prebuilt/Android.mk
++++ b/prebuilt/Android.mk
+@@ -262,7 +262,7 @@ ifeq ($(TW_INCLUDE_CRYPTO), true)
+             RELINK_SOURCE_FILES += $(TARGET_OUT_SHARED_LIBRARIES)/libutilscallstack.so
+             RELINK_SOURCE_FILES += $(TARGET_OUT_SHARED_LIBRARIES)/libunwindstack.so
+             RELINK_SOURCE_FILES += $(TARGET_OUT_SHARED_LIBRARIES)/libdexfile.so
+-            RELINK_SOURCE_FILES += $(TARGET_OUT_SHARED_LIBRARIES)/libservices.so
++            # RELINK_SOURCE_FILES += $(TARGET_OUT_SHARED_LIBRARIES)/libservices.so  # [nx569h] frameworks/base pruned
+             RELINK_SOURCE_FILES += $(TARGET_OUT_SHARED_LIBRARIES)/libkeymaster_portable.so
+          endif
+          # lshal can be useful for seeing if you have things like the keymaster working properly, but it isn't needed for TWRP to work

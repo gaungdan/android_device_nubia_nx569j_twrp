@@ -1,0 +1,124 @@
+diff --git a/target/product/embedded.mk b/target/product/embedded.mk
+index 69cf10227..634afbba0 100644
+--- a/target/product/embedded.mk
++++ b/target/product/embedded.mk
+@@ -29,7 +29,6 @@ PRODUCT_PACKAGES += \
+     blank_screen \
+     bootanimation \
+     bootstat \
+-    charger \
+     cmd \
+     crash_dump \
+     debuggerd\
+diff --git a/tools/signapk/Android.bp b/tools/signapk/Android.bp
+deleted file mode 100644
+index 4954cf574..000000000
+--- a/tools/signapk/Android.bp
++++ /dev/null
+@@ -1,31 +0,0 @@
+-//
+-// Copyright (C) 2008 The Android Open Source Project
+-//
+-// Licensed under the Apache License, Version 2.0 (the "License");
+-// you may not use this file except in compliance with the License.
+-// You may obtain a copy of the License at
+-//
+-//      http://www.apache.org/licenses/LICENSE-2.0
+-//
+-// Unless required by applicable law or agreed to in writing, software
+-// distributed under the License is distributed on an "AS IS" BASIS,
+-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-// See the License for the specific language governing permissions and
+-// limitations under the License.
+-//
+-
+-// the signapk tool (a .jar application used to sign packages)
+-// ============================================================
+-java_library_host {
+-    name: "signapk",
+-    srcs: ["src/**/*.java"],
+-    manifest: "SignApk.mf",
+-    static_libs: [
+-        "apksig",
+-        "bouncycastle",
+-        "bouncycastle-bcpkix",
+-        "conscrypt",
+-    ],
+-
+-    required: ["libconscrypt_openjdk_jni"],
+-}
+diff --git a/tools/signtos/Android.bp b/tools/signtos/Android.bp
+deleted file mode 100644
+index b26631f1e..000000000
+--- a/tools/signtos/Android.bp
++++ /dev/null
+@@ -1,27 +0,0 @@
+-//
+-// Copyright (C) 2014 The Android Open Source Project
+-//
+-// Licensed under the Apache License, Version 2.0 (the "License");
+-// you may not use this file except in compliance with the License.
+-// You may obtain a copy of the License at
+-//
+-//      http://www.apache.org/licenses/LICENSE-2.0
+-//
+-// Unless required by applicable law or agreed to in writing, software
+-// distributed under the License is distributed on an "AS IS" BASIS,
+-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-// See the License for the specific language governing permissions and
+-// limitations under the License.
+-//
+-
+-// the signtos tool - signs Trusty images
+-// ============================================================
+-java_library_host {
+-    name: "signtos",
+-    srcs: ["SignTos.java"],
+-    manifest: "SignTos.mf",
+-    static_libs: [
+-        "bouncycastle",
+-        "bouncycastle-bcpkix",
+-    ],
+-}
+diff --git a/tools/zipalign/Android.bp b/tools/zipalign/Android.bp
+deleted file mode 100644
+index 8e6196d29..000000000
+--- a/tools/zipalign/Android.bp
++++ /dev/null
+@@ -1,36 +0,0 @@
+-//
+-// Copyright 2008 The Android Open Source Project
+-//
+-// Zip alignment tool
+-//
+-
+-cc_binary_host {
+-    name: "zipalign",
+-
+-    srcs: [
+-        "ZipAlign.cpp",
+-        "ZipEntry.cpp",
+-        "ZipFile.cpp",
+-    ],
+-
+-    cflags: ["-Wall", "-Werror"],
+-
+-    // NOTE: Do not add any shared_libs dependencies because they will break the
+-    // static_sdk_tools target.
+-    static_libs: [
+-        "libutils",
+-        "libcutils",
+-        "liblog",
+-        "libziparchive",
+-        "libz",
+-        "libbase",
+-        "libzopfli",
+-    ],
+-
+-    target: {
+-        windows: {
+-            host_ldlibs: ["-lpthread"],
+-            enabled: true,
+-        },
+-    },
+-}
