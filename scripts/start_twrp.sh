@@ -6,7 +6,7 @@ ROOT=${NX569_ROOT:-/mnt/d/nx569h_los16}
 JOBS=${1:-4}
 SESSION=los16-twrp
 
-mountpoint -q "$ROOT/ws" || { echo "[ERR] 工作区未挂载，请先: bash $ROOT/scripts/mount_ws.sh"; exit 1; }
+[ -d "$ROOT/ws" ] || { echo "[ERR] 工作区目录不存在: $ROOT/ws"; exit 1; }
 [ -d "$ROOT/ws/twrp/.repo" ] || { echo "[ERR] TWRP 树未就绪"; exit 1; }
 
 if tmux has-session -t $SESSION 2>/dev/null; then

@@ -36,6 +36,7 @@ fastboot boot twrp-3.7.0_9-nx569j-selfbuilt-20261216.img
 │   ├── frameworks/base/                # keystore 依赖的 AIDL 与 libservices
 │   ├── device/qcom/common/cryptfs_hw/  # cryptfs_hw.h
 │   └── vendor/qcom/opensource/cryptfs_hw/kernel_headers/linux/qseecom.h
+├── tools/libtinfo5/                    # libtinfo.so.5 + libncurses.so.5 (focal 兼容库)
 ├── scripts/
 │   ├── apply_build_fixes.sh            # 一键幂等应用全部补丁/桩文件/禁用模块
 │   ├── apply_twrp_patch.sh             # 应用设备树 TWRP 配置
@@ -48,13 +49,47 @@ fastboot boot twrp-3.7.0_9-nx569j-selfbuilt-20261216.img
 
 环境：Windows 11 + WSL2 Ubuntu 24.04，内存 15G+，工作区在独立 ext4 VHDX（`/mnt/d/nx569h_los16/ws/twrp`）。
 
-### 1. 准备依赖
+### 1. 准备依赖（Ubuntu 24.04 示例）
 
-- OpenJDK 8（`tools/jdk8`）
-- Python 2.7（交叉 gcc 4.9 包装脚本需要 `/usr/bin/python` 指向 python2）
-- `repo`、`ccache`
-- 兼容库：`tools/libtinfo5/lib/x86_64-linux-gnu/` 下放 `libtinfo.so.5` 与 `libncurses.so.5`（来自 focal 的 `libtinfo5` / `libncurses5` deb，AOSP 预编译 clang 与 `header-abi-dumper` 需要）
-- `en_US.UTF-8` locale 已生成
+假设 `ROOT=/mnt/d/nx569h_los16`，把本仓库 clone 到任意目录后，按下面准备：
+
+```bash
+# 基础工具与 locale（soong 强制要求 en_US.UTF-8）
+sudo apt install git curl python3 openjdk-8-jdk 2>/dev/null || true
+sudo apt install android-sdk-build-tools ccache unzip zip 2>/dev/null || true
+sudo locale-gen en_US.UTF-8
+
+# repo 工具（放到 $ROOT/tools/bin/repo）
+mkdir -p $ROOT/tools/bin
+curl -o $ROOT/tools/bin/repo https://storage.googleapis.com/git-repo-downloads/repo
+chmod +x $ROOT/tools/bin/repo
+
+# OpenJDK 8（若系统源没有）：使用 Temurin 8 tarball
+mkdir -p $ROOT/tools/jdk8
+curl -L https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u514-b01/OpenJDK8U-jdk_x64_linux_hotspot_8u514b01.tar.gz \
+  | tar -xz -C $ROOT/tools/jdk8 --strip-components=1
+
+# Python 2.7：Ubuntu 24.04 已移除，可任选一种方式提供 python2 运行时，
+# 并在 $ROOT/tools/shims/ 下放 python/python2/python2.7 三个可执行包装脚本（exec 到 python2.7）
+# 交叉 gcc 4.9 的 perl 包装脚本依赖 PATH 中的 python（python2）。
+# 示例 shim 内容：
+#   #!/bin/sh
+#   PY2ROOT=/path/to/python2.7-root
+#   export PYTHONHOME="$PY2ROOT/usr"
+#   export LD_LIBRARY_PATH="$PY2ROOT/usr/lib/x86_64-linux-gnu:$PY2ROOT/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+#   exec "$PY2ROOT/usr/bin/python2.7" "$@"
+
+# AOSP 预编译 clang / header-abi-dumper 需要的兼容库（本仓库 tools/ 已包含 .so.5）
+mkdir -p $ROOT/tools
+cp -a tools/libtinfo5 $ROOT/tools/
+```
+
+`build_twrp.sh` 会自动设置 `JAVA_HOME=$ROOT/tools/jdk8`、`PATH=$ROOT/tools/shims:$ROOT/tools/bin:...`、`LD_LIBRARY_PATH=$ROOT/tools/libtinfo5/lib/x86_64-linux-gnu`。
+只需保证：
+- `tools/jdk8/bin/java` 存在（Java 8）
+- `tools/shims/python` 可用（Python 2.7）
+- `tools/libtinfo5/lib/x86_64-linux-gnu/lib{tinfo,ncurses}.so.5` 存在（仓库已附带）
+- `ccache` 已安装，locale 有 `en_US.UTF-8`
 
 ### 2. 初始化 TWRP 源码树
 
