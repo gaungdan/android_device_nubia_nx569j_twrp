@@ -28,6 +28,22 @@ for kv in "TW_EXTRA_LANGUAGES := true" "TW_DEFAULT_LANGUAGE := zh_CN"; do
   fi
 done
 
+# 修复设备树 fstab 源文件（幂等）：
+#   - Android 9 的 init 只创建 /dev/block/by-name/，设备树仍写 7.1 时代的
+#     /dev/block/bootdevice/by-name/ → system/data/cache 全部挂载失败
+#   - /data 写的是 f2fs，但本机内核未编 f2fs、手机实际为 ext4
+for f in "$D/rootdir/fstab.qcom" "$D/twrp/recovery/root/etc/twrp.fstab"; do
+  [ -f "$f" ] || continue
+  if grep -q '/dev/block/bootdevice/by-name/' "$f"; then
+    sed -i 's#/dev/block/bootdevice/by-name/#/dev/block/by-name/#g' "$f"
+    echo "[PATCH] $f: 设备路径 -> /dev/block/by-name/"
+  fi
+  if grep -Eq '/data[[:space:]]+f2fs' "$f"; then
+    sed -i -E 's#(/data[[:space:]]+)f2fs#\1ext4#' "$f"
+    echo "[PATCH] $f: /data f2fs -> ext4"
+  fi
+done
+
 echo "[OK] 已应用 TWRP 适配文件:"
 ls -l "$D/omni_nx569j.mk" "$D/vendorsetup.sh" | awk '{print "   ", $NF}'
 grep -q 'omni_nx569j.mk' "$D/AndroidProducts.mk" && echo "    AndroidProducts.mk 已包含 omni_nx569j.mk"

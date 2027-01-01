@@ -47,8 +47,19 @@ RC=${PIPESTATUS[0]}
 { echo "=============================================="
 echo " 结束: $(date '+%F %T')  rc=$RC"
 if [ $RC -eq 0 ]; then
-  echo " 产物: $T/out/target/product/nx569j/recovery.img"
-  ls -lh "$T/out/target/product/nx569j/recovery.img" 2>/dev/null
+  OUT_IMG="$T/out/target/product/nx569j/recovery.img"
+  FIXED_IMG="$T/out/target/product/nx569j/recovery-fixed.img"
+  REPO_DIR=$(cd "$SCRIPT_DIR/.." && pwd)
+  echo " 产物: $OUT_IMG"
+  ls -lh "$OUT_IMG" 2>/dev/null
+  # 编译产物是 Pie 基线：adbd/minadbd 与本机 3.10 内核 functionfs 握手失败、/sbin 权限 0750 等。
+  # 用随仓库的 7.1.2 依赖（tools/twrp-3.6.2-bin）做 ramdisk 热修复，生成实机可用镜像。
+  if command -v python3 >/dev/null 2>&1 && [ -f "$REPO_DIR/scripts/repack_ramdisk_fixes.py" ] && [ -f "$REPO_DIR/tools/twrp-3.6.2-bin/sbin/adbd" ]; then
+    python3 "$REPO_DIR/scripts/repack_ramdisk_fixes.py" "$OUT_IMG" "$REPO_DIR/tools/twrp-3.6.2-bin" "$FIXED_IMG" \
+      || echo "[WARN] repack 失败，可稍后手动执行 scripts/repack_ramdisk_fixes.py"
+  else
+    echo " [提示] 缺少 python3 或 tools/twrp-3.6.2-bin，跳过自动热修复（可手动运行 scripts/repack_ramdisk_fixes.py）"
+  fi
 fi
 echo "=============================================="; } | tee -a "$LOG"
 exit $RC

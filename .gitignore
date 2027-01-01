@@ -1,0 +1,8 @@
+# WorkBuddy 会话/记忆文件，不入库
+.workbuddy/
+
+# 调试过程中的中间镜像（ext4fix / bynamefix / adbdswap*），本地归档不入库
+prebuilt/archive/
+
+# 编译日志
+*.log

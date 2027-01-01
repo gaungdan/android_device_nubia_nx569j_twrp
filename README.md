@@ -9,17 +9,85 @@ Nubia Z17 mini（NX569J / NX569H，msm8976）的 **TWRP 3.7.0_9** 可复现编�
 
 ## 预编译镜像
 
-| 文件 | 大小 | MD5 | SHA256 |
+| 文件 | 大小 | MD5 | 说明 |
 |---|---|---|---|
-| `prebuilt/twrp-3.7.0_9-nx569j-selfbuilt-20261216.img` | 25,677,824 B | `990f4abf2a46f2ca544be4d9e3dea0f3` | `acb86d59ecebffdad151df5f2483007122396f4aa2d757c681c038d255d7a927` |
+| `prebuilt/twrp-3.7.0_9-nx569j-20270101.img` | 25,548,800 B | `31d0fbdf873cc746a84cc4b1861fde9b` | **正式版（实机验证通过）**：自编译版 + 下述 6 项 ramdisk 热修复 |
+| `prebuilt/twrp-3.7.0_9-nx569j-selfbuilt-20261216.img` | 25,677,824 B | `990f4abf2a46f2ca544be4d9e3dea0f3` | 原始自编译产物（未经修复，仅供对照/重新生成正式版用） |
+| `prebuilt/archive/` | — | — | 调试过程中的中间镜像（ext4fix / bynamefix / adbdswap1~14），已弃用 |
 
 刷机（需解锁 BootLoader）：
 
 ```bash
-fastboot flash recovery twrp-3.7.0_9-nx569j-selfbuilt-20261216.img
+fastboot flash recovery twrp-3.7.0_9-nx569j-20270101.img
 # 或先临时启动验证，不写入分区
-fastboot boot twrp-3.7.0_9-nx569j-selfbuilt-20261216.img
+fastboot boot twrp-3.7.0_9-nx569j-20270101.img
 ```
+
+> 刷前建议备份原有 recovery 分区（本机修复时已备份官方 3.6.2 至
+> `E:\Android手机刷机包\backup_20270101\current_recovery_before_twrp.img`，MD5 `98a51e2ed77ace17e1b345ce17c19ca2`）。
+
+## 正式版做了什么（2027-01-01 实机适配修复）
+
+自编译镜像基于 Android 9（Pie）基线，直接刷入 NX569J（第三方魔趣 Android 9 / 官方 3.6.2 为 7.1.2 基线）
+会出现 **system/data/cache 挂载失败** 与 **adb 永远 offline**。正式版通过 ramdisk 级热修复（无需重新编译）解决：
+
+| # | 问题 | 根因 | 修复 |
+|---|---|---|---|
+| 1 | system/data/cache 全挂不上 | Pie init 只建 `/dev/block/by-name/`，fstab 仍写 7.1 时代的 `/dev/block/bootdevice/by-name/` | `etc/twrp.fstab`(8处)、`etc/recovery.fstab`(6)、`fstab.qcom`(6)、`prop.default`(1)、`file_contexts`、`vendor_file_contexts`(各9) 路径统一改为 `/dev/block/by-name/` |
+| 2 | /data fstype 不符 | `twrp.fstab` 写 `f2fs`，但内核未编 f2fs、手机实际 ext4 | `etc/twrp.fstab` 的 `/data` 改 `ext4` |
+| 3 | adb 一直 offline | Pie 版 adbd 与本机 3.10 内核的 functionfs 握手失败 | `sbin/adbd` 换为官方 3.6.2（7.1.2 基线）版本 |
+| 4 | adbd 自降权成 uid 2000 | 7.1.2 旧 bionic 读不到 Pie 属性区，`ro.debuggable`/`service.adb.root` 全取默认值，adbd 按 production 逻辑降权并把能力砍到 `0xc0` | adbd 文件偏移 `0xbec`（va `0x400bec`，`CBZ w0, 0x400cdc`）改为 `B 0x400d0c`，跳过"PR_CAPBSET_DROP 循环 + minijail change_uid/gid(2000) + minijail_enter"整段降权 → adbd 以 uid 0 + 完整 capabilities 运行，adb shell 即 root |
+| 5 | ADB Sideload offline | TWRP sideload 用 `libminadbd.so`，Pie 版同 adbd 一样握手失败 | `sbin/libminadbd.so` 换为官方 3.6.2 的 7.1.2 版（依赖库齐全，recovery(9.0) dlopen 兼容） |
+| 6 | shell 执行 EACCES | `/sbin` 下文件原为 `0750 root:root`，非 root shell 加载 `/sbin/linker64` 被拒；ramdisk 缺 `/system/bin/sh` | `sbin/` 全部 0755（目录 0755、`sbin` 本身 0777），补 `/system/bin/sh`（`sbin/sh` 真实副本，0777）与 `system`、`system/bin` 目录 0777 |
+
+### 重建正式版（不需要编译环境）
+
+```bash
+# 方式 A：用官方 3.6.2 镜像作为 7.1.2 依赖来源
+python3 scripts/repack_ramdisk_fixes.py \
+  prebuilt/twrp-3.7.0_9-nx569j-selfbuilt-20261216.img \
+  E:/Android手机刷机包/twrp/twrp-3.6.2_9-0-nx569j.img \
+  prebuilt/twrp-3.7.0_9-nx569j-20270101.img
+
+# 方式 B：用仓库内置依赖目录（tools/twrp-3.6.2-bin，无需外部镜像）
+python3 scripts/repack_ramdisk_fixes.py \
+  prebuilt/twrp-3.7.0_9-nx569j-selfbuilt-20261216.img \
+  tools/twrp-3.6.2-bin \
+  prebuilt/twrp-3.7.0_9-nx569j-20270101.img
+```
+
+脚本仅用 Python 标准库（struct/gzip/hashlib/re），输出与上表 MD5 **逐字节一致**（已校验：`31d0fbdf873cc746a84cc4b1861fde9b`）。
+
+### 固化到源码 / 重新编译流程
+
+重编时不需要手工修：相关修改已经进脚本，按原流程编译即可得到实机可用镜像。
+
+1. **设备树 fstab 源码修复（`scripts/apply_twrp_patch.sh`，每次编译前自动运行，幂等）**
+   - `device/nubia/nx569j/rootdir/fstab.qcom`、`device/nubia/nx569j/twrp/recovery/root/etc/twrp.fstab`：
+     设备路径 `/dev/block/bootdevice/by-name/` → `/dev/block/by-name/`；
+   - `twrp.fstab` 中 `/data` 的 `f2fs` → `ext4`。
+2. **7.1.2 依赖内置（`tools/twrp-3.6.2-bin/`）**
+   - `sbin/adbd`（MD5 `38b2e36b2233564ecc930b138f9f6888`）与 `sbin/libminadbd.so`（MD5 `5045e89ff3a260ba354bcb76f9cfefe0`），
+     取自官方 `twrp-3.6.2_9-0-nx569j.img`；用途与来源见该目录 `README.md`。
+   - 这两处属于二进制替换（7.1.2 的 adbd/minadbd 无法从 Pie 源码树编出来），所以在 ramdisk 打包阶段做，不在源码层面。
+3. **编译后自动热修复（`scripts/build_twrp.sh`）**
+   - `m recoveryimage` 成功后自动调用 `repack_ramdisk_fixes.py recovery.img tools/twrp-3.6.2-bin recovery-fixed.img`，
+     产物：`out/target/product/nx569j/recovery-fixed.img`（即与 `prebuilt/...-20270101.img` 同款效果）。
+   - 若自动步骤被跳过/失败，手动跑：
+     `python3 scripts/repack_ramdisk_fixes.py <recovery.img> tools/twrp-3.6.2-bin <recovery-fixed.img>`
+
+> 重编前记得先 `scripts/apply_build_fixes.sh`（`repo sync` 会重置仓库），`apply_build_fixes.sh` 内部会调用 `apply_twrp_patch.sh`，fstab 源码修复随之生效。
+
+### 实机验证结果（通过 `fastboot boot` 临时引导，未动分区）
+
+- 启动：TWRP 3.7.0_9 中文界面、触屏正常；内核 `3.10.84-lineageos`（2026-12-16 编）
+- 挂载：`/data`（mmcblk0p46，52G，ext4）、`/cache`（mmcblk0p25，248M）、`/sdcard`（bind `/data/media/0`）开机自动挂载；
+  `/system` 手动 `mount -t ext4` 正常（TWRP 默认不自动挂 system，属正常行为）
+- adb：`adb shell` 为 `uid=0(root)`，`CapEff=0x1fffffffff`；`ls /sdcard` 可见 Alarms/Android/DCIM/Download 等
+- Sideload：进入 ADB Sideload 后 `adb devices` 显示 `sideload`，`adb sideload` 传输 `Total xfer: 1.00x`，
+  对测试用的无效 zip 正确报"无效的 Zip 文件格式！"并退出
+- 已知非致命项：`/tmp/recovery.log` 中 `E:[MTP] Failed to start usb driver!`（MTP 未启动，不影响刷机/备份/ADB）；
+  `Find_File: Error opening '/sys/class/backlight'`（内核无该节点，屏幕亮度调节不可用）
 
 ## 目录结构
 
@@ -39,14 +107,16 @@ fastboot boot twrp-3.7.0_9-nx569j-selfbuilt-20261216.img
 │   └── vendor/qcom/opensource/cryptfs_hw/kernel_headers/linux/qseecom.h
 ├── tools/libtinfo5/                    # libtinfo.so.5 + libncurses.so.5 (focal 兼容库)
 ├── tools/py2debs/                      # Python 2.7.17 bionic deb（解包成 tools/py2root）
+├── tools/twrp-3.6.2-bin/               # 官方 3.6.2 的 7.1.2 sbin/adbd 与 sbin/libminadbd.so（热修复替换源）
 ├── scripts/
 │   ├── setup_env.sh                    # 全新机器一键准备全部编译依赖
 │   ├── pull_twrp_sources.sh            # repo init + 放入 nx569j.xml + repo sync
 │   ├── apply_build_fixes.sh            # 一键幂等应用全部补丁/桩文件/禁用模块
-│   ├── apply_twrp_patch.sh             # 应用设备树 TWRP 配置
-│   ├── build_twrp.sh                   # nice 19 + ionice idle 低优先级编译
-│   └── start_twrp.sh                   # tmux 后台启动
-└── prebuilt/                           # 已编译 recovery.img + md5
+│   ├── apply_twrp_patch.sh             # 应用设备树 TWRP 配置 + 修复 fstab 源码（by-name 路径、/data ext4）
+│   ├── build_twrp.sh                   # nice 19 + ionice idle 低优先级编译，成功后自动热修复出 recovery-fixed.img
+│   ├── start_twrp.sh                   # tmux 后台启动
+│   └── repack_ramdisk_fixes.py         # 对已编译镜像做 ramdisk 级热修复（生成实机可用正式版，无需编译环境）
+└── prebuilt/                           # 正式版 + 原始自编译 recovery.img + md5（archive/ 为中间镜像）
 ```
 
 ## 从零复现编译（全新空白机器）
@@ -126,7 +196,8 @@ NX569_ROOT=/mnt/d/nx569h_los16 bash scripts/apply_build_fixes.sh
 2. 复制 `stubs/` 中 `frameworks/base` 最小桩、`cryptfs_hw.h`、`linux/qseecom.h`；
 3. 创建 `external/doclava/res/assets/templates-sdk` 空目录；
 4. 按 `patches/disabled-bp-list.txt` 把 305 个无关 `Android.bp` 重命名为 `.disabled`；
-5. 应用 `config/twrp_patch`，给 `BoardConfig.mk` 加 `SELINUX_IGNORE_NEVERALLOWS := true`，给 `twrp.mk` 追加 `TW_EXTRA_LANGUAGES := true` 和 `TW_DEFAULT_LANGUAGE := zh_CN`（中文界面）。
+5. 应用 `config/twrp_patch`，给 `BoardConfig.mk` 加 `SELINUX_IGNORE_NEVERALLOWS := true`，给 `twrp.mk` 追加 `TW_EXTRA_LANGUAGES := true` 和 `TW_DEFAULT_LANGUAGE := zh_CN`（中文界面）；
+6. 修复设备树 fstab 源文件：`rootdir/fstab.qcom` 与 `twrp/recovery/root/etc/twrp.fstab` 的 `/dev/block/bootdevice/by-name/` → `/dev/block/by-name/`，`twrp.fstab` 的 `/data f2fs` → `ext4`。
 
 ### 4. 开始编译
 
@@ -136,6 +207,8 @@ NX569_ROOT=/mnt/d/nx569h_los16 bash scripts/start_twrp.sh 4
 tail -f $(ls -t /mnt/d/nx569h_los16/logs/twrp_build_*.log | head -1)
 # 产物
 ls -lh /mnt/d/nx569h_los16/ws/twrp/out/target/product/nx569j/recovery.img
+# 自动热修复后的实机可用镜像
+ls -lh /mnt/d/nx569h_los16/ws/twrp/out/target/product/nx569j/recovery-fixed.img
 ```
 
 `build_twrp.sh` 会自动设置：
@@ -144,6 +217,8 @@ ls -lh /mnt/d/nx569h_los16/ws/twrp/out/target/product/nx569j/recovery.img
 - `LD_LIBRARY_PATH=$ROOT/tools/libtinfo5/lib/x86_64-linux-gnu`
 - `CCACHE_DIR=$ROOT/ws/ccache`、`USE_CCACHE=1`、`ALLOW_MISSING_DEPENDENCIES=true`
 - 编译进程用 `nice -n 19 ionice -c 3` 低优先级运行（4 线程不卡日常使用）
+- 编译成功后自动运行 `scripts/repack_ramdisk_fixes.py`，额外产出实机可用的 `out/target/product/nx569j/recovery-fixed.img`
+  （与 `prebuilt/twrp-3.7.0_9-nx569j-20270101.img` 同款：换入 7.1.2 adbd/libminadbd、adbd 跳过降权、`/sbin` 0755、`/system/bin/sh`）
 
 ### 5. 手动准备清单（不使用 setup_env.sh 时）
 
